@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Solana Long Tail Radar — CoinGecko onchain insight</title>
+  <meta name="description" content="A transparent radar for Solana long-tail DEX pools: turnover, liquidity depth, participation and valuation sanity, powered by CoinGecko onchain data." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='42' fill='none' stroke='%2314f195' stroke-width='8'/%3E%3Ccircle cx='50' cy='50' r='8' fill='%2314f195'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="radar-dot" aria-hidden="true"></span>
+      <div>
+        <h1>Solana Long Tail Radar</h1>
+        <p>Signal quality for Solana&rsquo;s long-tail DEX pools — not another price list.</p>
+      </div>
+    </div>
+    <div class="attribution">Data by <strong>CoinGecko</strong></div>
+  </header>
+
+  <div id="sample-banner" class="sample-banner" hidden>
+    <strong>Sample data.</strong> <span id="sample-reason">Live CoinGecko data is not configured yet.</span>
+    Pools, tokens and numbers below are invented for demonstration.
+  </div>
+
+  <main>
+    <section class="snapshot" aria-label="Market snapshot">
+      <div class="snapshot-head">
+        <h2>Long-tail snapshot</h2>
+        <span id="updated-at" class="muted"></span>
+        <button id="copy-snapshot" class="btn btn-ghost" type="button">Copy snapshot for X</button>
+      </div>
+      <div id="snapshot-cards" class="cards"></div>
+      <p class="muted small">Data by CoinGecko (onchain DEX pools, network: Solana). Derived metrics use the formulas below — audit them, don&rsquo;t trust them blindly.</p>
+    </section>
+
+    <section class="controls" aria-label="Filters">
+      <label>Search
+        <input id="f-search" type="search" placeholder="Symbol, name, DEX, mint…" />
+      </label>
+      <label>Feed
+        <select id="f-source">
+          <option value="">All feeds</option>
+          <option value="trending">Trending</option>
+          <option value="new">New pools</option>
+          <option value="top">Top by volume</option>
+        </select>
+      </label>
+      <label>Flag
+        <select id="f-flag">
+          <option value="">Any flag</option>
+          <option value="high-turnover">High turnover</option>
+          <option value="thin-liquidity">Thin liquidity</option>
+          <option value="fdv-stretched">FDV ≫ liquidity</option>
+          <option value="brand-new">Brand new (&lt;24h)</option>
+          <option value="one-sided">One-sided flow</option>
+          <option value="broad">Broad participation</option>
+        </select>
+      </label>
+      <label>Min liquidity
+        <select id="f-minliq">
+          <option value="0">Any</option>
+          <option value="10000">$10k+</option>
+          <option value="50000">$50k+</option>
+          <option value="250000">$250k+</option>
+        </select>
+      </label>
+      <label>Sort by
+        <select id="f-sort">
+          <option value="score">Radar Score</option>
+          <option value="turnover">Turnover (vol/liq)</option>
+          <option value="volume">24h volume</option>
+          <option value="liquidity">Liquidity</option>
+          <option value="age">Youngest pool</option>
+          <option value="momentum">24h momentum</option>
+        </select>
+      </label>
+      <button id="refresh" class="btn" type="button">Refresh</button>
+    </section>
+
+    <p id="status" class="muted" role="status">Loading radar…</p>
+    <section id="pool-list" class="pool-list" aria-label="Pools"></section>
+
+    <section class="method" aria-label="Methodology">
+      <h2>How the Radar Score works</h2>
+      <p>The score (0–100) measures <strong>signal quality and auditability</strong> of a pool — how much real, broad, two-sided activity stands behind the headline numbers. It is <strong>not</strong> a buy signal and says nothing about future price.</p>
+      <ul>
+        <li><strong>Turnover — 30 pts:</strong> <code>min(volume_24h / liquidity, 5) / 5 × 30</code>. Capital actually rotating through the pool.</li>
+        <li><strong>Participation — 25 pts:</strong> <code>25 × log10(1 + buyers + sellers) / log10(501)</code> (24h, capped). Many wallets beat one whale.</li>
+        <li><strong>Liquidity depth — 15 pts:</strong> log scale from $1k → 0 pts to $500k → 15 pts.</li>
+        <li><strong>Flow balance — 15 pts:</strong> <code>15 × (1 − |buy_share − 0.5| × 2)</code>. Two-sided flow is healthier than a one-way stampede.</li>
+        <li><strong>Valuation sanity — 15 pts:</strong> FDV-to-liquidity ratio, log scale: ≤10× → 15 pts, ≥200× → 0 pts.</li>
+      </ul>
+      <p>Flags: <em>High turnover</em> &gt; 3× · <em>Thin liquidity</em> &lt; $10k · <em>FDV ≫ liquidity</em> &gt; 50× · <em>Brand new</em> &lt; 24h · <em>One-sided flow</em> buy share &gt; 70% or &lt; 30% · <em>Broad participation</em> &gt; 1,000 traders/24h.</p>
+      <p class="muted small">Caveats: FDV for unverified tokens can be inaccurate (CoinGecko notes market cap may return null for them); a single pool is not the whole market for a token; wash trading can inflate turnover. Always verify the mint on-chain before acting. Data by CoinGecko.</p>
+    </section>
+  </main>
+
+  <footer>
+    <span>Solana Long Tail Radar · Data by <strong>CoinGecko</strong> · Pool &amp; mint links open Solscan for on-chain verification.</span>
+    <span class="muted">Not financial advice.</span>
+  </footer>
+
+  <div id="detail" class="detail-backdrop" hidden>
+    <article class="detail" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <button id="detail-close" class="btn btn-ghost detail-close" type="button" aria-label="Close">✕</button>
+      <div id="detail-body"></div>
+    </article>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
